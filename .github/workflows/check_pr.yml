@@ -1,0 +1,33 @@
+name: Check PR
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      paths:
+        - 'Delta/scalable/**/*.svg'
+        
+jobs:
+  runs-on: ubuntu-latest
+  steps:
+    - name: Checkout
+      uses: actions/checkout@v3
+      with:
+        token: ${{ secrets.PA_TOKEN }}
+
+    - name: Run
+      run:  bash ./check_symlink.sh
+
+    - name: Generate comment
+      run:  |
+        if [ -s ./broken_link_list ]; then
+          echo "⚠ Warning" > comments
+          if [[ "$(wc -l < ./broken_link_list)" -gt 1 ]]; then
+            echo "This pull request may contain broken symbolic links:" >> comments
+          else
+            echo "This pull request may contain a broken symbolic link:" >> comments
+          fi
+          if grep -q '^/' ./broken_link_list; then
+          grep '^/' ./broken_link_list | awk '{print "- `" $0 "`"}' >> comments
